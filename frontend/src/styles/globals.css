@@ -1,0 +1,90 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-blueprint-dark: #04162e;
+  --color-blueprint-mid: #0a3366;
+  --color-blueprint-sky: #00d2ff;
+  --color-blueprint-cyan: #00e5ff;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #031024;
+}
+::-webkit-scrollbar-thumb {
+  background: #0e4c8c;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #00e5ff;
+}
+
+/* 3D PHYX Metallic Text */
+.text-3d-metallic {
+  background: linear-gradient(135deg, #ffffff 0%, #e2e8f0 45%, #94a3b8 70%, #ffffff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0px 10px 20px rgba(0, 0, 0, 0.5));
+}
+
+/* Translucent Blueprint PHYX outline text */
+.text-phyx-blueprint {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95) 0%, rgba(56, 189, 248, 0.6) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 20px rgba(0, 229, 255, 0.4);
+}
+
+/* Blueprint Badges */
+.badge-blueprint {
+  background: rgba(10, 51, 102, 0.6);
+  border: 1px solid rgba(0, 229, 255, 0.4);
+  box-shadow: 0 0 15px rgba(0, 229, 255, 0.15), inset 0 0 10px rgba(0, 229, 255, 0.1);
+  backdrop-filter: blur(8px);
+}
+
+/* HUD Info Panel Bottom Bar */
+.hud-panel {
+  background: rgba(4, 26, 54, 0.75);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* Glow Utilities */
+.glow-cyan {
+  box-shadow: 0 0 25px rgba(0, 229, 255, 0.4);
+}
+
+.glow-cyan-lg {
+  box-shadow: 0 0 45px rgba(0, 229, 255, 0.6);
+}
+
+/* Engineering blueprint line grid overlay */
+.bg-blueprint-lines {
+  background-image: 
+    linear-gradient(to right, rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.bg-blueprint-lines-dense {
+  background-image: 
+    linear-gradient(to right, rgba(56, 189, 248, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(56, 189, 248, 0.12) 1px, transparent 1px);
+  background-size: 10px 10px;
+}
+
+/* Sun Rays Effect */
+.sun-god-rays {
+  background: radial-gradient(circle at 90% 10%, rgba(255, 255, 255, 0.9) 0%, rgba(125, 211, 252, 0.4) 25%, rgba(15, 82, 152, 0) 65%);
+}
+
+.ray-beam {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.35) 0%, rgba(56, 189, 248, 0.1) 40%, transparent 80%);
+}
