@@ -1,0 +1,12 @@
+{
+  "name": "3d-phyx-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "3D PHYX Season 1 — Full-stack event registration platform (Vercel Frontend + Railway Express Backend + Google Sheets Database)",
+  "scripts": {
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run start",
+    "build:frontend": "npm --prefix frontend run build",
+    "install:all": "npm --prefix frontend install && npm --prefix backend install"
+  }
+}

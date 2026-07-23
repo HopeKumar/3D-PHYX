@@ -1,17 +1,20 @@
 const rateLimit = require('express-rate-limit');
 
 /**
- * Rate limiting middleware to prevent brute-force double submissions
- * Limits requests to 5 per 15 minutes per IP
+ * Rate Limiter Middleware for Registration Endpoint
+ * Prevents brute-force spam submissions (10 requests per 15 minutes per IP)
  */
 const registrationLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10, // Limit each IP to 10 requests per windowMs
+  max: 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    success: false,
-    message: 'Too many registration attempts from this IP. Please try again after 15 minutes.',
+  handler: (req, res) => {
+    res.status(429).json({
+      success: false,
+      error: 'Rate limit exceeded',
+      message: 'Too many registration requests. Please wait 15 minutes before retrying.',
+    });
   },
 });
 

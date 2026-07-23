@@ -63,31 +63,47 @@ export const RegistrationSection: React.FC<RegistrationSectionProps> = ({ onSucc
     setSuccessMsg(null);
     setFieldErrors({});
 
+    // Client-side Strict Field Validation
     const errors: Record<string, string> = {};
-    if (!formData.fullName.trim()) errors.fullName = 'Full Name is required';
-    if (!formData.registerNumber.trim()) errors.registerNumber = 'Register Number is required';
-    
-    const cleanPhone = formData.phone.replace(/\D/g, '');
-    if (!formData.phone.trim()) {
-      errors.phone = 'Phone Number is required';
-    } else if (cleanPhone.length !== 10) {
-      errors.phone = 'Phone number must be exactly 10 digits';
+    const trimmedName = formData.fullName.trim();
+    if (!trimmedName) {
+      errors.fullName = 'Full Name is required.';
+    } else if (trimmedName.length < 3) {
+      errors.fullName = 'Full Name must be at least 3 characters.';
     }
 
-    if (!formData.email.trim()) {
-      errors.email = 'Email Address is required';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-      errors.email = 'Please enter a valid email address';
+    if (!formData.registerNumber.trim()) {
+      errors.registerNumber = 'Register Number is required.';
     }
+
+    const cleanPhone = formData.phone.replace(/\D/g, '');
+    const digitsOnly = cleanPhone.length > 10 && cleanPhone.startsWith('91') ? cleanPhone.slice(2) : cleanPhone;
+    if (!formData.phone.trim()) {
+      errors.phone = 'Phone Number is required.';
+    } else if (digitsOnly.length !== 10) {
+      errors.phone = 'Phone number must be exactly 10 digits.';
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!formData.email.trim()) {
+      errors.email = 'Email Address is required.';
+    } else if (!emailRegex.test(formData.email.trim())) {
+      errors.email = 'Please enter a valid email address.';
+    }
+
+    if (!formData.course) errors.course = 'Course selection is required.';
+    if (!formData.year) errors.year = 'Year selection is required.';
+    if (!formData.section) errors.section = 'Section selection is required.';
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      setErrorMsg('Please correct the highlighted fields before submitting.');
+      setErrorMsg('Validation failed. Please check the highlighted form fields.');
       return;
     }
 
     setIsSubmitting(true);
 
+    // Button pulse feedback
     anime({
       targets: buttonRef.current,
       scale: [1, 0.96, 1],
@@ -99,9 +115,9 @@ export const RegistrationSection: React.FC<RegistrationSectionProps> = ({ onSucc
     const ticketId = `PHYX-2026-${randomTicketNum}`;
 
     const apiPayload = {
-      fullName: formData.fullName.trim(),
+      fullName: trimmedName,
       registerNumber: formData.registerNumber.trim().toUpperCase(),
-      phoneNumber: formData.phone.trim(),
+      phoneNumber: digitsOnly,
       email: formData.email.trim().toLowerCase(),
       course: formData.course,
       year: formData.year,
@@ -109,7 +125,7 @@ export const RegistrationSection: React.FC<RegistrationSectionProps> = ({ onSucc
     };
 
     const ticketPayload: RegistrationData = {
-      fullName: formData.fullName,
+      fullName: trimmedName,
       usn: formData.registerNumber,
       registerNumber: formData.registerNumber,
       phone: formData.phone,
@@ -121,34 +137,62 @@ export const RegistrationSection: React.FC<RegistrationSectionProps> = ({ onSucc
       ticketId,
     };
 
+    // Construct Production API Target from Environment Variable VITE_API_URL
+    const envApiUrl = (import.meta.env.VITE_API_URL || '').trim().replace(/\/$/, '');
+    const endpoint = envApiUrl ? `${envApiUrl}/api/register` : '/api/register';
+
+    // 15-second Network Timeout Controller
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+
     try {
-      const response = await fetch('/api/register', {
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(apiPayload),
+        signal: controller.signal,
       });
 
-      const result = await response.json();
+      clearTimeout(timeoutId);
 
+      let result: any = {};
+      try {
+        result = await response.json();
+      } catch (jsonErr) {
+        throw new Error('Invalid response format received from server.');
+      }
+
+      // Handle 409 Conflict (Duplicate Registration)
       if (response.status === 409) {
-        setErrorMsg('You have already registered.');
+        setErrorMsg(result.message || 'Duplicate registration. You have already registered.');
         return;
       }
 
+      // Handle 429 Too Many Requests (Rate Limiter)
+      if (response.status === 429) {
+        setErrorMsg(result.message || 'Too many registration attempts. Please wait 15 minutes before retrying.');
+        return;
+      }
+
+      // Handle 400 Bad Request (Validation Error)
       if (response.status === 400) {
-        setErrorMsg(result.message || 'Validation failed. Please check your inputs.');
+        setErrorMsg(result.message || 'Validation failed. Please verify your inputs.');
         if (result.errors) {
           setFieldErrors(result.errors);
         }
         return;
       }
 
+      // Handle 500 Internal Server Error / Database Failure
       if (!response.ok) {
-        throw new Error(result.message || 'Server error occurred.');
+        setErrorMsg(result.message || 'Google Sheets database unavailable. Please try again later.');
+        return;
       }
 
+      // Handle 200 OK (Success)
       setSuccessMsg('Registration Successful! Thank you for registering for 3D PHYX.');
-      
+
+      // Reset Form Fields
       setFormData({
         fullName: '',
         registerNumber: '',
@@ -164,8 +208,16 @@ export const RegistrationSection: React.FC<RegistrationSectionProps> = ({ onSucc
       }, 1000);
 
     } catch (err: any) {
-      console.error('Registration Submission Error:', err);
-      setErrorMsg('Something went wrong. Please try again later.');
+      clearTimeout(timeoutId);
+      console.error('Registration API Error:', err);
+
+      if (err.name === 'AbortError') {
+        setErrorMsg('Network timeout. Unable to connect to backend server within 15 seconds.');
+      } else if (err.message && err.message.includes('Failed to fetch')) {
+        setErrorMsg('Connection failed. Backend server unavailable or offline.');
+      } else {
+        setErrorMsg(err.message || 'Something went wrong. Please try again later.');
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -394,7 +446,7 @@ export const RegistrationSection: React.FC<RegistrationSectionProps> = ({ onSucc
               ref={buttonRef}
               type="submit"
               disabled={isSubmitting}
-              className="w-full py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-[#041938] via-[#0a3366] to-[#072d5b] text-white font-display font-bold text-sm sm:text-lg tracking-widest uppercase flex items-center justify-center space-x-3 shadow-xl hover:shadow-2xl hover:brightness-110 active:scale-98 transition-all cursor-pointer border border-sky-400/40 disabled:opacity-70 disabled:cursor-not-allowed"
+              className="w-full py-3.5 sm:py-4 rounded-2xl bg-gradient-to-r from-[#041938] via-[#0a3366] to-[#072d5b] text-[#ffffff] font-display font-bold text-sm sm:text-lg tracking-widest uppercase flex items-center justify-center space-x-3 shadow-xl hover:shadow-2xl hover:brightness-110 active:scale-98 transition-all cursor-pointer border border-sky-400/40 disabled:opacity-70 disabled:cursor-not-allowed"
             >
               {isSubmitting ? (
                 <div className="flex items-center space-x-3">
